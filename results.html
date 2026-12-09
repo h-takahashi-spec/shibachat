@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>柴チャット 結果・分析</title>
+<style>
+  :root{
+    --bg:#f7f4ef; --card:#fff; --ink:#2b2420; --ink2:#5b5048; --dim:#8a7f76; --line:#e7dfd4; --grid:#efe9e1;
+    --shiba:#c8711f; --man:#2f6aa8; --accent:#c8711f; --sig:#1f7a4d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif;font-size:14px;line-height:1.6}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  header h1{font-size:18px;letter-spacing:.04em}
+  header .meta{color:var(--dim);font-size:12px}
+  header .sp{flex:1}
+  .btn{font-family:inherit;font-size:13px;padding:7px 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn:disabled{opacity:.45;cursor:default}
+  input[type=password],input[type=text]{font-family:inherit;font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px}
+  nav{display:flex;gap:4px;padding:0 22px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;position:sticky;top:61px;z-index:19}
+  nav button{font-family:inherit;font-size:14px;padding:11px 14px;border:none;background:none;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+  nav button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:bold}
+  main{max-width:1180px;margin:0 auto;padding:22px}
+  .tab{display:none}.tab.on{display:block}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .card h2{font-size:15px;margin-bottom:4px}
+  .card .cap{color:var(--dim);font-size:12px;margin-bottom:12px}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--ink2);margin:4px 0 10px;flex-wrap:wrap}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+  .tile .lab{font-size:12px;color:var(--dim)}
+  .tile .vals{display:flex;gap:18px;margin-top:6px;align-items:baseline}
+  .tile .v{font-size:26px;font-weight:bold;font-variant-numeric:tabular-nums}
+  .tile .v small{font-size:12px;font-weight:normal;color:var(--dim);margin-left:4px}
+  .stat{font-size:12px;color:var(--ink2);margin-top:8px}
+  .stat.sig{color:var(--sig);font-weight:bold}
+  /* 横棒 */
+  .hb{display:grid;grid-template-columns:150px 1fr;gap:2px 10px;align-items:center}
+  .hb .name{font-size:13px;text-align:right;color:var(--ink);grid-row:span 2;align-self:center;line-height:1.3}
+  .hb .row{display:flex;align-items:center;gap:6px;height:16px}
+  .hb .bar{height:12px;border-radius:0 4px 4px 0;min-width:2px}
+  .hb .val{font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hb .gap{grid-column:1/-1;height:8px}
+  .hb .name.hot::after{content:" ●";color:var(--sig);font-size:10px}
+  .bar.shiba{background:var(--shiba)} .bar.man{background:var(--man)}
+  /* 単語 */
+  .words{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .wl h3{font-size:14px;margin-bottom:8px}
+  .w{display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center;padding:3px 6px;border-radius:8px;cursor:pointer}
+  .w:hover,.w.sel{background:#f4eee6}
+  .w .t{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .w .b{height:10px;border-radius:0 4px 4px 0}
+  .w .n{font-size:11px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+  .kwic{margin-top:14px;max-height:340px;overflow:auto;border-top:1px solid var(--line);padding-top:10px}
+  .kwic div{padding:5px 0;border-bottom:1px dashed var(--grid);font-size:13px}
+  .kwic mark{background:#ffe2b8;padding:0 2px;border-radius:3px}
+  .chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;color:#fff;margin-right:6px;vertical-align:1px}
+  .chip.shiba{background:var(--shiba)} .chip.man{background:var(--man)}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:#f1ebe3;color:var(--ink2);margin-left:6px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+  th{color:var(--dim);font-weight:normal;font-size:12px}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.click{cursor:pointer} tr.click:hover{background:#faf6f0}
+  .conv{display:flex;flex-direction:column;gap:8px;max-height:560px;overflow:auto;padding:4px}
+  .cm{max-width:80%;padding:8px 12px;border-radius:14px;font-size:13.5px;white-space:pre-wrap}
+  .cm.a{background:#f4eee6;align-self:flex-start}
+  .cm.u{background:#e8f0f8;align-self:flex-end}
+  .cm .tg{display:block;font-size:11px;color:var(--dim);margin-top:3px}
+  .login{max-width:460px;margin:60px auto}
+  .login p{color:var(--ink2);margin:6px 0 14px}
+  .row-in{display:flex;gap:8px;flex-wrap:wrap}
+  .err{color:#b23b31;font-size:13px;margin-top:10px}
+  .prog{height:6px;background:var(--grid);border-radius:4px;overflow:hidden;margin-top:10px}
+  .prog i{display:block;height:100%;background:var(--ink);width:0;transition:width .3s}
+  .insight{white-space:pre-wrap;font-size:14.5px;line-height:1.9}
+  pre.sum{white-space:pre-wrap;background:#faf7f2;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px;color:var(--ink2);max-height:300px;overflow:auto}
+  .note{font-size:12px;color:var(--dim)}
+  #tip{position:fixed;pointer-events:none;background:#2b2420;color:#fff;font-size:12px;padding:6px 9px;border-radius:8px;z-index:99;display:none;max-width:280px;line-height:1.5}
+  .demo{background:#2b2420;color:#ffe2b8;font-size:12px;text-align:center;padding:5px}
+  label.ck{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+  select{font-family:inherit;font-size:13px;padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+  .set-row{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+  label.fld{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+  label.fld.blk{display:block;margin:10px 0}
+  label.fld.blk input,label.fld.blk textarea{display:block;width:100%;margin-top:4px}
+  #tSettings textarea{width:100%;font-family:inherit;font-size:13.5px;line-height:1.6;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink)}
+  #tSettings textarea.mono{font-size:13px}
+  #tSettings input[type=number]{font-family:inherit;font-size:14px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px}
+  .lab2{font-size:13px;font-weight:bold;margin:6px 0}
+  .qrow{display:flex;gap:8px;align-items:center;margin:6px 0}.qrow span{font-size:12px;color:var(--dim);width:18px}
+  .qrow input{flex:1}
+  a.btn{text-decoration:none;display:inline-block}
+  @media (max-width:640px){.hb{grid-template-columns:96px 1fr}.words{grid-template-columns:1fr}.w{grid-template-columns:90px 1fr 50px}nav{top:0;position:static}header{position:static}}
+</style>
+</head>
+<body>
+<div id="tip"></div>
+<div class="demo" id="demoBar" hidden>デモデータを表示しています（架空のデータです）</div>
+
+<section id="loginView" class="login card">
+  <h1 style="font-size:20px">柴チャット 結果・分析</h1>
+  <p>Code.gs の <code>ADMIN_KEY</code> に設定した合言葉を入れてください。</p>
+  <div class="row-in">
+    <input type="password" id="key" placeholder="合言葉" style="flex:1">
+    <button class="btn primary" id="btnLogin">読み込む</button>
+  </div>
+  <p class="err" id="errLogin"></p>
+  <p class="note" style="margin-top:18px">本番前に画面の見え方を確かめるときは → <button class="btn" id="btnDemo">デモデータで試す</button></p>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <div><h1>柴チャット 結果・分析</h1><div class="meta" id="meta"></div></div>
+    <div class="sp"></div>
+    <label class="ck">設定 <select id="verSel"><option value="">すべての版</option></select></label>
+    <label class="ck"><input type="checkbox" id="incTest"> テストの記録も含める</label>
+    <button class="btn" id="btnReload">再読み込み</button>
+    <button class="btn" id="btnCsv">CSV</button>
+  </header>
+  <nav id="tabs">
+    <button data-t="tOverview" class="on">概要</button>
+    <button data-t="tTopic">話題（AI分類）</button>
+    <button data-t="tWords">ことば</button>
+    <button data-t="tImpr">印象</button>
+    <button data-t="tConv">会話を見る</button>
+    <button data-t="tInsight">考察</button>
+    <button data-t="tSettings">⚙ 設定</button>
+  </nav>
+  <main>
+    <div class="legend" id="legendTop"></div>
+
+    <section class="tab on" id="tOverview">
+      <div class="grid g4" id="tiles"></div>
+      <div class="card" style="margin-top:16px">
+        <h2>読み方</h2>
+        <p class="cap" style="margin:0">どちらの条件も、ハルの中身（プロンプト・名前・最初のあいさつ・時間）は同じで、違うのは見た目だけです。
+        差の横の p は Welch の t 検定、d は効果量（0.2 小・0.5 中・0.8 大の目安）です。人数が少ないと、本当は差があっても p は小さくなりにくい点に注意しましょう。</p>
+      </div>
+    </section>
+
+    <section class="tab" id="tTopic">
+      <div class="card">
+        <div class="row-in" style="align-items:center">
+          <div style="flex:1"><h2>話題の分類</h2><div class="cap" id="classCap" style="margin:0"></div></div>
+          <button class="btn primary" id="btnClassify">未分類を分類する</button>
+        </div>
+        <div class="prog" id="prog" hidden><i></i></div>
+      </div>
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card"><h2>話題の割合（全発話）</h2><div class="cap" id="capCat"></div><div id="catChart"></div></div>
+        <div class="card"><h2>最初の話題</h2><div class="cap">あいさつ・相づちを除いた、参加者の最初の発話の話題（人数の割合）</div><div id="firstChart"></div></div>
+      </div>
+      <div class="grid g4" style="margin-top:16px" id="topicTiles"></div>
+    </section>
+
+    <section class="tab" id="tWords">
+      <div class="card">
+        <h2>どちらの条件でよく使われたことば？</h2>
+        <div class="cap">参加者の発話だけを単語に分け、条件ごとの使われやすさの差（重みつき対数オッズ比の z 値）で並べています。|z|≧1.96 がおおよそ「偶然では起きにくい差」です。単語をクリックすると実際の発話が出ます。</div>
+        <div class="words">
+          <div class="wl"><h3><span class="sw" style="background:var(--shiba)"></span>柴犬条件で多い</h3><div id="wShiba"></div></div>
+          <div class="wl"><h3><span class="sw" style="background:var(--man)"></span>男性条件で多い</h3><div id="wMan"></div></div>
+        </div>
+        <div class="kwic" id="kwic"><span class="note">単語をクリックすると、ここに発話が出ます。</span></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h2>話し方の特徴</h2><div class="cap">発話のうち、その特徴を含むものの割合</div><div id="styleChart"></div></div>
+    </section>
+
+    <section class="tab" id="tImpr">
+      <div class="card"><h2>ハルの印象（7段階）</h2><div class="cap">条件ごとの平均。バーの横は平均（標準偏差）</div><div id="imprChart"></div></div>
+      <div class="card" style="margin-top:16px"><h2>自由記述</h2><div id="freeList"></div></div>
+    </section>
+
+    <section class="tab" id="tConv">
+      <div class="grid g2">
+        <div class="card"><h2>参加者</h2><div class="cap">クリックすると会話が右に出ます（ニックネームのみ表示）</div><div style="max-height:600px;overflow:auto"><table id="pTable"></table></div></div>
+        <div class="card"><h2 id="convTitle">会話</h2><div class="cap" id="convCap"></div><div class="conv" id="conv"></div></div>
+      </div>
+    </section>
+
+    <section class="tab" id="tInsight">
+      <div class="card">
+        <div class="row-in" style="align-items:center"><div style="flex:1"><h2>AIによる考察</h2><div class="cap" style="margin:0">下の集計結果をAIに渡して、考察の下書きを書かせます。授業で見せる前に一度読んでください。</div></div>
+        <button class="btn primary" id="btnInsight">考察を書かせる</button></div>
+        <div class="insight" id="insight" style="margin-top:14px"></div>
+      </div>
+      <div class="card" style="margin-top:16px"><h2>AIに渡す集計</h2><pre class="sum" id="summary"></pre></div>
+    </section>
+
+    <section class="tab" id="tSettings">
+      <div class="card">
+        <div class="row-in" style="align-items:center">
+          <div style="flex:1"><h2>実験の設定</h2><div class="cap" style="margin:0" id="setStatus"></div></div>
+          <button class="btn" id="btnSetDefault">初期値をフォームに入れる</button>
+          <button class="btn primary" id="btnSetSave">保存する</button>
+        </div>
+        <p class="note" style="margin-top:8px">保存すると、そのあとに「はじめる」を押した学生から新しい設定になります（チャット中の学生のプロンプトと往復数も、次の発言から切り替わります）。保存するたびに版の番号が1つ上がり、参加者ごとに何番の版だったかが記録されます。</p>
+        <p class="err" id="setErr"></p>
+      </div>
+
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card">
+          <h2>終わり方</h2>
+          <div class="set-row">
+            <label class="ck"><input type="radio" name="endMode" value="time"> 時間で終わる</label>
+            <label class="ck"><input type="radio" name="endMode" value="turns"> 往復数で終わる</label>
+            <label class="ck"><input type="radio" name="endMode" value="both"> どちらか早いほう</label>
+          </div>
+          <div class="set-row">
+            <label class="fld">時間 <input type="number" id="setMinutes" min="0.5" max="60" step="0.5" style="width:80px"> 分</label>
+            <label class="fld">往復数 <input type="number" id="setTurns" min="1" max="60" step="1" style="width:80px"> 往復</label>
+          </div>
+          <p class="note">1往復 ＝ 学生が1回送って、相手が1回返すこと。往復数で終わるときは、学生の画面に「のこり ○ 往復」が出ます。</p>
+        </div>
+        <div class="card">
+          <h2>相手</h2>
+          <label class="fld blk">名前 <input type="text" id="setName" maxlength="20"></label>
+          <label class="fld blk">最初のあいさつ（相手の1発言目）<textarea id="setOpening" rows="2"></textarea></label>
+          <p class="note">名前を変えたら、プロンプトや紹介文の中の名前も合わせて直してください。</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>相手のプロンプト（システムプロンプト）</h2>
+        <div class="set-row">
+          <label class="ck"><input type="radio" name="promptMode" value="same"> 両条件で同じ（おすすめ）</label>
+          <label class="ck"><input type="radio" name="promptMode" value="separate"> 条件ごとに別にする</label>
+        </div>
+        <div id="promptSame"><textarea id="setPrompt" rows="11" class="mono"></textarea></div>
+        <div id="promptSep" class="grid g2" hidden>
+          <div><div class="lab2"><span class="sw" style="background:var(--shiba)"></span>柴犬条件</div><textarea id="setPromptShiba" rows="11" class="mono"></textarea></div>
+          <div><div class="lab2"><span class="sw" style="background:var(--man)"></span>男性条件</div><textarea id="setPromptMan" rows="11" class="mono"></textarea></div>
+        </div>
+        <p class="note" id="sepWarn" hidden style="color:#9a5a12">条件ごとにプロンプトを変えると、違いが見た目だけではなくなります。比べたいものが「見た目」なら、同じにしておきましょう。</p>
+        <p class="note">プロンプトは学生の画面には送られません（GAS の中だけで使います）。</p>
+      </div>
+
+      <div class="grid g2" style="margin-top:16px">
+        <div class="card">
+          <h2>紹介画面の文</h2>
+          <textarea id="setIntro" rows="5"></textarea>
+          <p class="note">改行は &lt;br&gt; と書きます。時間や往復数で終わることは、この下に自動で添えられます。</p>
+        </div>
+        <div class="card">
+          <h2>事後アンケート（7段階）</h2>
+          <div id="setQs"></div>
+          <label class="fld blk">自由記述の問い <textarea id="setFree" rows="2"></textarea></label>
+          <p class="note">項目は4つ固定で、文言だけ変えられます（スプレッドシートの列は q_friendly / q_easy / q_human / q_fun のままです）。空欄にした項目は出しません。</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h2>試しに話してみる</h2>
+        <p class="note" style="margin-bottom:8px">保存してから開くと、新しい設定で試せます。学籍番号は TEST で始めてください（解析からは最初は除外されます）。</p>
+        <div class="row-in"><a class="btn" id="tryShiba" target="_blank">柴犬条件を開く</a><a class="btn" id="tryMan" target="_blank">男性条件を開く</a></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="js/results.js"></script>
+</body>
+</html>
